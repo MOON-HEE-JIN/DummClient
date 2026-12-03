@@ -183,9 +183,7 @@ int CSession::SendPacket(CPacket* _packet)
 void CSession::SendEnqueuePacket(int type, CPacket* _pPacket)
 {
 	EnterCriticalSection(&m_csSendQ);
-	// AUTHCODE has no reply to measure.
-	if (type != Rpc::GameClient::LOGIN::AUTHCODE)
-		m_vecEnqueueType.push_back(type);
+	m_vecEnqueueType.push_back(type);
 	int ret = SendQ->Enqueue(_pPacket->GetReadBuffPtr(), _pPacket->GetDataSize());
 	LeaveCriticalSection(&m_csSendQ);
 }
