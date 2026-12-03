@@ -31,6 +31,7 @@ namespace LOGIN
 		TEMP_001,					//임시 패킷
 		TEMP_002,					//임시 패킷
 		COMPLETE_LOGIN,					//login 완료
+		SPAWN_ZONE,					//로그인 완료후 들어갈 존
 	};
 };
 

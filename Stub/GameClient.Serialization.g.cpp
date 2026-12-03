@@ -79,6 +79,22 @@ int Serialization (char* buffer, st_CTS_MoveStop& value)
 	return iSize;
 }
 
+int Serialization (char* buffer, st_CTS_SpawnZone& value)
+{
+	int hSize = 0;
+	st_Header header;
+	int iSize = sizeof(st_Header);
+	memcpy(buffer + iSize, &value.channel, sizeof(value.channel));
+	iSize += sizeof(value.channel);
+	memcpy(buffer + iSize, &value.zone, sizeof(value.zone));
+	iSize += sizeof(value.zone);
+
+	header.type = LOGIN::SPAWN_ZONE;
+	header.size = iSize - sizeof(st_Header);
+	memcpy(buffer, &header, sizeof(st_Header));
+	return iSize;
+}
+
 int Serialization (char* buffer, st_CTS_Teleport& value)
 {
 	int hSize = 0;
@@ -395,6 +411,20 @@ int Serialization (char* buffer, st_STC_OtherMoveStart& value)
 	return iSize;
 }
 
+int Serialization (char* buffer, st_STC_SpawnZone& value)
+{
+	int hSize = 0;
+	st_Header header;
+	int iSize = sizeof(st_Header);
+	memcpy(buffer + iSize, &value.ret, sizeof(value.ret));
+	iSize += sizeof(value.ret);
+
+	header.type = LOGIN::SPAWN_ZONE;
+	header.size = iSize - sizeof(st_Header);
+	memcpy(buffer, &header, sizeof(st_Header));
+	return iSize;
+}
+
 int Serialization (char* buffer, st_STC_Teleport& value)
 {
 	int hSize = 0;
@@ -501,6 +531,16 @@ int UnSerialization (char* buffer, st_CTS_MoveStop& value)
 {
 	int iSize = 0;
 	iSize += UnSerialization(buffer + iSize, value.pos);
+	return iSize;
+}
+
+int UnSerialization (char* buffer, st_CTS_SpawnZone& value)
+{
+	int iSize = 0;
+	memcpy(&value.channel, buffer + iSize, sizeof(value.channel));
+	iSize += sizeof(value.channel);
+	memcpy(&value.zone, buffer + iSize, sizeof(value.zone));
+	iSize += sizeof(value.zone);
 	return iSize;
 }
 
@@ -715,6 +755,14 @@ int UnSerialization (char* buffer, st_STC_OtherMoveStart& value)
 	iSize += sizeof(value.ID);
 	iSize += UnSerialization(buffer + iSize, value.pos);
 	iSize += UnSerialization(buffer + iSize, value.dir);
+	return iSize;
+}
+
+int UnSerialization (char* buffer, st_STC_SpawnZone& value)
+{
+	int iSize = 0;
+	memcpy(&value.ret, buffer + iSize, sizeof(value.ret));
+	iSize += sizeof(value.ret);
 	return iSize;
 }
 

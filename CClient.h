@@ -37,6 +37,8 @@ private:
 	int m_iSendDelay;				// 패킷 전송 지연 시간 (ms)
 	ULONGLONG m_iSendTime;			// 패킷 전송 시간 (ms)
 
+	enum class SpawnStatus { Idle, Pending, Accepted, Rejected };
+	SpawnStatus m_spawnStatus = SpawnStatus::Idle;
 	LoginPhase m_loginPhase = LoginPhase::Ready;
 	
 	int m_iDefaultZoneID;				// 기본 Zone ID
@@ -87,6 +89,9 @@ public:
 	void SetRecvLoopBack(__int64 value) { m_ddRecvLoopData = value; }
 	void SetConsistentTime(int time);
 
+	void BeginSpawnZone() { m_spawnStatus = SpawnStatus::Pending; }
+	void SetSpawnZoneResult(int ret) { m_spawnStatus = ret == 0 ? SpawnStatus::Accepted : SpawnStatus::Rejected; }
+	bool SpawnZoneAccepted() const { return m_spawnStatus == SpawnStatus::Accepted; }
 	bool GetLogin() const { return m_loginPhase == LoginPhase::Complete; }
 	LoginPhase GetLoginPhase() const { return m_loginPhase; }
 	void SendLoginRequest(LoginPhase request);

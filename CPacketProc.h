@@ -29,6 +29,7 @@ private:
 	int DO_LOGIN_CONNECTINFO(CClient* pTarget, CPacket& pReqPacket) override;
 	int DO_LOGIN_TEMP_001(CClient* pTarget, CPacket& pReqPacket) override;
 	int DO_LOGIN_TEMP_002(CClient* pTarget, CPacket& pReqPacket) override;
+	int DO_LOGIN_SPAWN_ZONE(CClient* pTarget, CPacket& pReqPacket) override;
 	int DO_LOGIN_COMPLETE_LOGIN(CClient* pTarget, CPacket& pReqPacket) override;
 
 	// Stub을(를) 통해 상속됨

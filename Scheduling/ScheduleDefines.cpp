@@ -48,21 +48,21 @@ bool st_Schedule_Login::DoSchedule(CClient* pClient)
 bool st_Schedule_LoginChangeZone::DoInitRunSchedule(CClient* pClient)
 {
 	CPacket packet;
-	Rpc::GameClient::st_CTS_ChangeZone req;
+	Rpc::GameClient::st_CTS_SpawnZone req{};
 	// 로그인 스레드에서 벗어나기 위해 Zone 이동 패킷 전송
 	req.zone = pClient->GetDeafultZoneID();
 	req.channel = pClient->GetDefaultChannel();
 
 	packet << req;
-
-	pClient->SendEnqueuePacket(*packet.GetBufferPtr(), &packet);
+	pClient->BeginSpawnZone();
+	pClient->SendPacket(&packet);
 
 	return true;
 }
 
 bool st_Schedule_LoginChangeZone::DoSchedule(CClient* pClient)
 {
-	if (pClient->GetZoneID() == pClient->GetDeafultZoneID()
+	if (pClient->SpawnZoneAccepted() && pClient->GetZoneID() == pClient->GetDeafultZoneID()
 		&& pClient->GetChannel() == pClient->GetDefaultChannel())
 	{
 		bComplete = true;

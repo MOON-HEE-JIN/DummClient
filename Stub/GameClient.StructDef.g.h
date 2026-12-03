@@ -58,6 +58,11 @@ struct st_CTS_MoveStop
 {
 	st_Vector3F		pos;
 };
+struct st_CTS_SpawnZone
+{
+	__int32		channel;
+	__int32		zone;
+};
 struct st_CTS_Teleport
 {
 	st_Vector3F		pos;
@@ -140,6 +145,10 @@ struct st_STC_OtherMoveStart
 	__int32		ID;
 	st_Vector3F		pos;
 	st_Vector3F		dir;
+};
+struct st_STC_SpawnZone
+{
+	__int32		ret;
 };
 struct st_STC_Teleport
 {

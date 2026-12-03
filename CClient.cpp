@@ -345,6 +345,7 @@ void CClient::StartCurrentSchedule()
 
 void CClient::Clear()
 {
+	m_spawnStatus = SpawnStatus::Idle;
 	m_iServerID = 0;
 	m_loginPhase = LoginPhase::Ready;
 	m_iTeleportResult = -1;
@@ -393,7 +394,10 @@ void CClient::Update()
 
 	for (RECV_JOB& job : jobs)
 	{
-		if (!GetLogin())
+		const bool spawnReply = m_spawnStatus == SpawnStatus::Pending
+			&& job.type == Rpc::GameClient::LOGIN::SPAWN_ZONE
+			&& job.cPacket.GetDataSize() == sizeof(Rpc::GameClient::st_STC_SpawnZone);
+		if (!GetLogin() || spawnReply)
 			g_cPacketProc.DO_LOGIN_Proc(job.type, this, job.cPacket);
 		else
 			g_cPacketProc.DO_GAME_Proc(job.type, this, job.cPacket);
