@@ -10,6 +10,6 @@ TSchedule_LoopBack_DisReConnect::TSchedule_LoopBack_DisReConnect()
 
 	m_vecSchedules.push_back(SCHEDULE_TYPE_DISCONNECT);
 	m_vecSchedules.push_back(SCHEDULE_TYPE_RECONNECT);
-	m_vecSchedules.push_back(SCHEDULE_TYPE_LOGIN);
-	m_vecSchedules.push_back(SCHEDULE_TYPE_LOGIN_CHANGE_ZONE);
+	// After reconnect, replay the common login steps before the next loopback.
+	m_iLogicScheduleIndex = 0;
 }

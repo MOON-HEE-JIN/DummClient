@@ -16,34 +16,53 @@ namespace
 		pClient->SendEnqueuePacket(*packet.GetBufferPtr(), &packet);
 	}
 }
+bool st_Schedule_Login::DoInitRunSchedule(CClient* pClient)
+{
+	switch (eType)
+	{
+	case SCHEDULE_TYPE_AUTH: pClient->SendLoginRequest(LoginPhase::AuthSent); break;
+	case SCHEDULE_TYPE_TEMP001: pClient->SendLoginRequest(LoginPhase::Temp001Sent); break;
+	case SCHEDULE_TYPE_TEMP002: pClient->SendLoginRequest(LoginPhase::Temp002Sent); break;
+	default: break;
+	}
+	return true;
+}
+
 bool st_Schedule_Login::DoSchedule(CClient* pClient)
 {
-	if (pClient->GetLogin())
+	const LoginPhase phase = pClient->GetLoginPhase();
+	if (phase == LoginPhase::Failed)
+		return false;
+	switch (eType)
 	{
-		bComplete = true;
-		return true;
+	case SCHEDULE_TYPE_AUTH: bComplete = phase >= LoginPhase::Authenticated; break;
+	case SCHEDULE_TYPE_CONNECTINFO: bComplete = phase >= LoginPhase::Connected; break;
+	case SCHEDULE_TYPE_TEMP001: bComplete = phase >= LoginPhase::Temp001Received; break;
+	case SCHEDULE_TYPE_TEMP002: bComplete = phase >= LoginPhase::Temp002Received; break;
+	case SCHEDULE_TYPE_LOGIN: bComplete = pClient->GetLogin(); break;
+	default: break;
 	}
-	return false;
+	return bComplete;
 }
 
 bool st_Schedule_LoginChangeZone::DoInitRunSchedule(CClient* pClient)
 {
 	CPacket packet;
-	Rpc::GameClient::st_CTS_ChangeZone req;
+	Rpc::GameClient::st_CTS_SpawnZone req{};
 	// 로그인 스레드에서 벗어나기 위해 Zone 이동 패킷 전송
 	req.zone = pClient->GetDeafultZoneID();
 	req.channel = pClient->GetDefaultChannel();
 
 	packet << req;
-
-	pClient->SendEnqueuePacket(*packet.GetBufferPtr(), &packet);
+	pClient->BeginSpawnZone();
+	pClient->SendPacket(&packet);
 
 	return true;
 }
 
 bool st_Schedule_LoginChangeZone::DoSchedule(CClient* pClient)
 {
-	if (pClient->GetZoneID() == pClient->GetDeafultZoneID()
+	if (pClient->SpawnZoneAccepted() && pClient->GetZoneID() == pClient->GetDeafultZoneID()
 		&& pClient->GetChannel() == pClient->GetDefaultChannel())
 	{
 		bComplete = true;
