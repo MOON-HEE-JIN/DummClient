@@ -18,12 +18,16 @@ CClient::CClient(int Dummyid, int id)
 {
 	m_iManagementDummyID = Dummyid;
 	m_iID = id;
+	const std::string suffix = std::to_string(m_iID);
+	m_authRequest.ID.comment = "dummy_ID_" + suffix;
+	m_authRequest.Password.comment = "dummy_pw_" + suffix;
+	m_authRequest.ID.length = static_cast<short>(m_authRequest.ID.comment.size());
+	m_authRequest.Password.length = static_cast<short>(m_authRequest.Password.comment.size());
 #if !defined(__LOGIN_SERVER__)
-	m_authToken = static_cast<long long>(id) + 1;
+	m_authRequest.token = static_cast<long long>(id) + 1;
 #endif
 
 	m_iServerID = 0;
-	m_bLogin = false;
 	m_iDefaultZoneID = 0;
 	m_iDefaultChannel = 0;
 	m_iZoneID = 0;
@@ -79,21 +83,14 @@ void CClient::OnRecv(int type, CPacket& cPacket, LONGLONG recvtime)
 
 bool CClient::ConnectDummy(const char* ip, unsigned short port)
 {
-	const std::string suffix = std::to_string(m_iID);
-	Rpc::GameClient::st_CTS_AuthCode req{};
-	req.ID.comment = "dummy_ID_" + suffix;
-	req.Password.comment = "dummy_pw_" + suffix;
-	req.ID.length = static_cast<short>(req.ID.comment.size());
-	req.Password.length = static_cast<short>(req.Password.comment.size());
 #if defined(__LOGIN_SERVER__)
-	if (m_authToken == 0)
+	if (m_authRequest.token == 0)
 	{
 		static const CHttpClient http;
-		if (!http.DummyLogin(req.ID.comment, req.Password.comment, m_authToken))
+		if (!http.DummyLogin(m_authRequest.ID.comment, m_authRequest.Password.comment, m_authRequest.token))
 			return false;
 	}
 #endif
-	req.token = m_authToken;
 
 	const int ret = Connect(ip, port, (HANDLE)GetCICPPort());
 	if (ret != 0)
@@ -102,10 +99,51 @@ bool CClient::ConnectDummy(const char* ip, unsigned short port)
 		return false;
 	}
 
+	return true;
+}
+
+void CClient::SendLoginRequest(LoginPhase request)
+{
+	using namespace Rpc::GameClient;
 	CPacket packet;
-	packet << req;
-	SendEnqueuePacket(Rpc::GameClient::LOGIN::AUTHCODE, &packet);
-	SendPost();
+	switch (request)
+	{
+	case LoginPhase::AuthSent:
+		if (m_loginPhase != LoginPhase::Ready) return;
+		packet << m_authRequest;
+		break;
+	case LoginPhase::Temp001Sent:
+	{
+		if (m_loginPhase != LoginPhase::Connected) return;
+		st_CTS_Temp001 req{};
+		packet << req;
+		break;
+	}
+	case LoginPhase::Temp002Sent:
+	{
+		if (m_loginPhase != LoginPhase::Temp001Received) return;
+		st_CTS_Temp002 req{};
+		packet << req;
+		break;
+	}
+	default:
+		return;
+	}
+	m_loginPhase = request;
+	SendPacket(&packet);
+}
+
+bool CClient::AdvanceLogin(LoginPhase expected, LoginPhase next, int result)
+{
+	if (m_loginPhase != expected)
+		return false;
+	if (result != 0)
+	{
+		g_LogDummy.ELog("Login failed client[%d] phase[%d] ret[%d]", m_iID, static_cast<int>(expected), result);
+		m_loginPhase = LoginPhase::Failed;
+		return false;
+	}
+	m_loginPhase = next;
 	return true;
 }
 
@@ -179,15 +217,7 @@ void CClient::SetFirstSchedule()
 	if (m_pSchedule == nullptr || m_pSchedule->GetSize() <= 0)
 		return;
 
-	switch (m_pSchedule->GetSchedule(0))
-	{
-	case SCHEDULE_TYPE_LOGIN:
-		SetWorkSchedule(new st_Schedule_Login());
-		break;
-	default:
-		g_LogDummy.ELog("ERROR Invalid Schedule Type : %d", m_pSchedule->GetSchedule(0));
-		break;
-	}
+	StartCurrentSchedule();
 }
 
 void CClient::NextSchedule()
@@ -204,11 +234,19 @@ void CClient::NextSchedule()
 		m_iWorkScheduleLoop++;
 		m_iWorkScheduleRogress = m_pSchedule->GetLogicScheduleIndex();
 	}
+	StartCurrentSchedule();
+}
 
+void CClient::StartCurrentSchedule()
+{
 	switch (m_pSchedule->GetSchedule(m_iWorkScheduleRogress))
 	{
+	case SCHEDULE_TYPE_AUTH:
+	case SCHEDULE_TYPE_CONNECTINFO:
+	case SCHEDULE_TYPE_TEMP001:
+	case SCHEDULE_TYPE_TEMP002:
 	case SCHEDULE_TYPE_LOGIN:
-		SetWorkSchedule(new st_Schedule_Login());
+		SetWorkSchedule(new st_Schedule_Login(static_cast<ESCHEDULE_TYPE>(m_pSchedule->GetSchedule(m_iWorkScheduleRogress))));
 		break;
 	case SCHEDULE_TYPE_LOGIN_CHANGE_ZONE:
 		SetWorkSchedule(new st_Schedule_LoginChangeZone());
@@ -308,7 +346,7 @@ void CClient::NextSchedule()
 void CClient::Clear()
 {
 	m_iServerID = 0;
-	m_bLogin = false;
+	m_loginPhase = LoginPhase::Ready;
 	m_iTeleportResult = -1;
 	m_iMoveStartResult = -1;
 	m_iMoveStopResult = -1;
@@ -355,7 +393,10 @@ void CClient::Update()
 
 	for (RECV_JOB& job : jobs)
 	{
-		g_cPacketProc.DO_GAME_Proc(job.type, this, job.cPacket);
+		if (!GetLogin())
+			g_cPacketProc.DO_LOGIN_Proc(job.type, this, job.cPacket);
+		else
+			g_cPacketProc.DO_GAME_Proc(job.type, this, job.cPacket);
 
 	}
 

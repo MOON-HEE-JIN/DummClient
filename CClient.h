@@ -31,13 +31,13 @@ public:
 private:
 	int m_iManagementDummyID;		// 관리하는 CDummy ID
 	int m_iID;
-	long long m_authToken = 0;
+	Rpc::GameClient::st_CTS_AuthCode m_authRequest{};
 	int m_iServerID;
 	
 	int m_iSendDelay;				// 패킷 전송 지연 시간 (ms)
 	ULONGLONG m_iSendTime;			// 패킷 전송 시간 (ms)
 
-	bool m_bLogin;
+	LoginPhase m_loginPhase = LoginPhase::Ready;
 	
 	int m_iDefaultZoneID;				// 기본 Zone ID
 	int m_iDefaultChannel;				// 기본 Channel
@@ -78,6 +78,7 @@ private:
 	void CheckSchedule();
 	void SetFirstSchedule();
 	void NextSchedule();
+	void StartCurrentSchedule();
 	
 	void Clear();
 public:
@@ -86,7 +87,10 @@ public:
 	void SetRecvLoopBack(__int64 value) { m_ddRecvLoopData = value; }
 	void SetConsistentTime(int time);
 
-	bool GetLogin() { return m_bLogin; }
+	bool GetLogin() const { return m_loginPhase == LoginPhase::Complete; }
+	LoginPhase GetLoginPhase() const { return m_loginPhase; }
+	void SendLoginRequest(LoginPhase request);
+	bool AdvanceLogin(LoginPhase expected, LoginPhase next, int result);
 	int GetID() { return m_iID; }
 	int GetServerID() { return m_iServerID; }
 	int GetDeafultZoneID() { return m_iDefaultZoneID; }
@@ -134,7 +138,6 @@ public:
 	void AddAoiMoveEntityCount(int count) { m_iAoiMoveEntityCount += count; }
 
 public:
-	void ConnectServerLoginThread(int id) { m_iServerID = id; m_bLogin = true; };	// 서버 로그인 thread 접속 완
-
+	void ConnectServerLoginThread(int id) { m_iServerID = id;};	// 서버 로그인 thread 접속 완
 	void Update();
 };

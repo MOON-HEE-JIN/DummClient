@@ -22,6 +22,10 @@ enum ESCHEDULE_TEST_TYPE
 enum ESCHEDULE_TYPE
 {
 	SCHEDULE_TYPE_NONE,
+	SCHEDULE_TYPE_AUTH,
+	SCHEDULE_TYPE_CONNECTINFO,
+	SCHEDULE_TYPE_TEMP001,
+	SCHEDULE_TYPE_TEMP002,
 	SCHEDULE_TYPE_LOGIN,
 	SCHEDULE_TYPE_LOGIN_CHANGE_ZONE,
 	SCHEDULE_TYPE_CHANGE_ZONE,
@@ -58,11 +62,11 @@ public:
 
 struct st_Schedule_Login : public st_Schedule
 {
-	st_Schedule_Login()
-		: st_Schedule(SCHEDULE_TYPE_LOGIN, true)
+	explicit st_Schedule_Login(ESCHEDULE_TYPE type)
+		: st_Schedule(type, true)
 	{
 	}
-	virtual bool DoInitRunSchedule(CClient* pClient) override { return true; };
+	bool DoInitRunSchedule(CClient* pClient) override;
 	virtual bool DoSchedule(CClient* pClient) override;
 };
 

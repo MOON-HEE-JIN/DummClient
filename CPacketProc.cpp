@@ -10,10 +10,8 @@ int CPacketProc::DO_LOGIN_AUTHCODE(CClient* pTarget, CPacket& pReqPacket)
 {
 	Rpc::GameClient::st_STC_AuthCode res{};
 	pReqPacket >> res;
-	if (res.ret != 0)
-		g_LogDummy.ELog("GameServer AUTHCODE failed for client[%d], ret[%d]", pTarget->GetID(), res.ret);
+	pTarget->AdvanceLogin(LoginPhase::AuthSent, LoginPhase::Authenticated, res.ret);
 	return res.ret;
-	//adf
 }
 
 int CPacketProc::DO_GAME_LOOPBACK(CClient* pTarget, CPacket& pReqPacket)
@@ -60,16 +58,42 @@ int CPacketProc::DO_GAME_CHANGEZONE(CClient* pTarget, CPacket& pReqPacket)
 	return 0;
 }
 
-int CPacketProc::DO_GAME_CONNECTINFO(CClient* pTarget, CPacket& pReqPacket)
+int CPacketProc::DO_LOGIN_CONNECTINFO(CClient* pTarget, CPacket& pReqPacket)
 {
 	Rpc::GameClient::st_STC_ConnectInfo res;
 	pReqPacket >> res;
 
+	if (!pTarget->AdvanceLogin(LoginPhase::Authenticated, LoginPhase::Connected, 0))
+		return 0;
 	pTarget->ConnectServerLoginThread(res.info.ID);
 
 	g_DummyManager.AddDummyClient(pTarget);
 
 	return 0;
+}
+
+int CPacketProc::DO_LOGIN_TEMP_001(CClient* pTarget, CPacket& pReqPacket)
+{
+	Rpc::GameClient::st_STC_Temp001 res{};
+	pReqPacket >> res;
+	pTarget->AdvanceLogin(LoginPhase::Temp001Sent, LoginPhase::Temp001Received, res.ret);
+	return res.ret;
+}
+
+int CPacketProc::DO_LOGIN_TEMP_002(CClient* pTarget, CPacket& pReqPacket)
+{
+	Rpc::GameClient::st_STC_Temp002 res{};
+	pReqPacket >> res;
+	pTarget->AdvanceLogin(LoginPhase::Temp002Sent, LoginPhase::Temp002Received, res.ret);
+	return res.ret;
+}
+
+int CPacketProc::DO_LOGIN_COMPLETE_LOGIN(CClient* pTarget, CPacket& pReqPacket)
+{
+	Rpc::GameClient::st_STC_Complete_Login res{};
+	pReqPacket >> res;
+	pTarget->AdvanceLogin(LoginPhase::Temp002Received, LoginPhase::Complete, res.ret);
+	return res.ret;
 }
 
 int CPacketProc::DO_GAME_MOVESTART(CClient* pTarget, CPacket& pReqPacket)
