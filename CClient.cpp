@@ -18,6 +18,9 @@ CClient::CClient(int Dummyid, int id)
 {
 	m_iManagementDummyID = Dummyid;
 	m_iID = id;
+#if !defined(__LOGIN_SERVER__)
+	m_authToken = static_cast<long long>(id) + 1;
+#endif
 
 	m_iServerID = 0;
 	m_bLogin = false;
@@ -76,15 +79,21 @@ void CClient::OnRecv(int type, CPacket& cPacket, LONGLONG recvtime)
 
 bool CClient::ConnectDummy(const char* ip, unsigned short port)
 {
-	static const CHttpClient http;
 	const std::string suffix = std::to_string(m_iID);
 	Rpc::GameClient::st_CTS_AuthCode req{};
 	req.ID.comment = "dummy_ID_" + suffix;
 	req.Password.comment = "dummy_pw_" + suffix;
 	req.ID.length = static_cast<short>(req.ID.comment.size());
 	req.Password.length = static_cast<short>(req.Password.comment.size());
-	if (!http.DummyLogin(req.ID.comment, req.Password.comment, req.token))
-		return false;
+#if defined(__LOGIN_SERVER__)
+	if (m_authToken == 0)
+	{
+		static const CHttpClient http;
+		if (!http.DummyLogin(req.ID.comment, req.Password.comment, m_authToken))
+			return false;
+	}
+#endif
+	req.token = m_authToken;
 
 	const int ret = Connect(ip, port, (HANDLE)GetCICPPort());
 	if (ret != 0)
@@ -95,7 +104,7 @@ bool CClient::ConnectDummy(const char* ip, unsigned short port)
 
 	CPacket packet;
 	packet << req;
-	SendEnqueuePacket(Rpc::GameClient::GAME::AUTHCODE, &packet);
+	SendEnqueuePacket(Rpc::GameClient::LOGIN::AUTHCODE, &packet);
 	SendPost();
 	return true;
 }

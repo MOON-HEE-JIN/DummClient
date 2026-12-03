@@ -7,7 +7,6 @@ namespace Rpc::GameClient
 template<typename Object, typename Packet>
 void GameServerToClientStub<Object,Packet>::InitRegisterFuncPointer()
 {
-	m_mapGAMEProc[GAME::AUTHCODE] = std::bind(&GameServerToClientStub::DO_GAME_AUTHCODE, this, std::placeholders::_1, std::placeholders::_2);
 	m_mapGAMEProc[GAME::LOOPBACK] = std::bind(&GameServerToClientStub::DO_GAME_LOOPBACK, this, std::placeholders::_1, std::placeholders::_2);
 	m_mapGAMEProc[GAME::CONNECTINFO] = std::bind(&GameServerToClientStub::DO_GAME_CONNECTINFO, this, std::placeholders::_1, std::placeholders::_2);
 	m_mapGAMEProc[GAME::CHANGEZONE] = std::bind(&GameServerToClientStub::DO_GAME_CHANGEZONE, this, std::placeholders::_1, std::placeholders::_2);
@@ -21,6 +20,7 @@ void GameServerToClientStub<Object,Packet>::InitRegisterFuncPointer()
 	m_mapGAMEProc[GAME::TELEPORT] = std::bind(&GameServerToClientStub::DO_GAME_TELEPORT, this, std::placeholders::_1, std::placeholders::_2);
 	m_mapGAMEProc[GAME::OTHERMOVESTART] = std::bind(&GameServerToClientStub::DO_GAME_OTHERMOVESTART, this, std::placeholders::_1, std::placeholders::_2);
 	m_mapGAMEProc[GAME::AOI_IN_PLAYERS_MOVE] = std::bind(&GameServerToClientStub::DO_GAME_AOI_IN_PLAYERS_MOVE, this, std::placeholders::_1, std::placeholders::_2);
+	m_mapLOGINProc[LOGIN::AUTHCODE] = std::bind(&GameServerToClientStub::DO_LOGIN_AUTHCODE, this, std::placeholders::_1, std::placeholders::_2);
 }
 template<typename Object, typename Packet>
 void GameServerToClientStub<Object,Packet>::DO_GAME_Proc(int type, Object* pTarget, Packet& cPacket)
@@ -32,6 +32,18 @@ void GameServerToClientStub<Object,Packet>::DO_GAME_Proc(int type, Object* pTarg
 		return;
 	}
 	ret = m_mapGAMEProc[type](pTarget, cPacket);
+	if(ret != 0)		DO_ERROR_RESULT(pTarget, ret, type);
+}
+template<typename Object, typename Packet>
+void GameServerToClientStub<Object,Packet>::DO_LOGIN_Proc(int type, Object* pTarget, Packet& cPacket)
+{
+	int ret = 0;
+	if(m_mapLOGINProc.find(type) == m_mapLOGINProc.end())
+	{
+		ret = DO_ERROR_PACKET(pTarget, cPacket);
+		return;
+	}
+	ret = m_mapLOGINProc[type](pTarget, cPacket);
 	if(ret != 0)		DO_ERROR_RESULT(pTarget, ret, type);
 }
 template<typename Object, typename Packet>

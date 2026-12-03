@@ -16,7 +16,7 @@ public:
 	~CPacketProc() {};
 private:
 	// Stub을(를) 통해 상속됨
-	int DO_GAME_AUTHCODE(CClient* pTarget, CPacket& pReqPacket) override;
+	int DO_LOGIN_AUTHCODE(CClient* pTarget, CPacket& pReqPacket) override;
 	int DO_GAME_LOOPBACK(CClient* pTarget, CPacket& pReqPacket);
 	
 	int DO_ERROR_PACKET(CClient* pTarget, CPacket& pReqPacket);

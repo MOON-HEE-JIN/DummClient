@@ -31,6 +31,7 @@ public:
 private:
 	int m_iManagementDummyID;		// 관리하는 CDummy ID
 	int m_iID;
+	long long m_authToken = 0;
 	int m_iServerID;
 	
 	int m_iSendDelay;				// 패킷 전송 지연 시간 (ms)

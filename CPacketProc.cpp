@@ -6,13 +6,14 @@
 #include "CUtill/CUtill.h"
 
 
-int CPacketProc::DO_GAME_AUTHCODE(CClient* pTarget, CPacket& pReqPacket)
+int CPacketProc::DO_LOGIN_AUTHCODE(CClient* pTarget, CPacket& pReqPacket)
 {
 	Rpc::GameClient::st_STC_AuthCode res{};
 	pReqPacket >> res;
 	if (res.ret != 0)
 		g_LogDummy.ELog("GameServer AUTHCODE failed for client[%d], ret[%d]", pTarget->GetID(), res.ret);
 	return res.ret;
+	//adf
 }
 
 int CPacketProc::DO_GAME_LOOPBACK(CClient* pTarget, CPacket& pReqPacket)

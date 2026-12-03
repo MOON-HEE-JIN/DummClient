@@ -33,10 +33,10 @@ int main(int argc, char* argv[])
 			g_DummyManager.CreateDummy(channel, zone, 10, ESCHEDULE_TEST_TYPE::SCHEDULE_LOOPBACK_DISRECONNECT);
 			Sleep(1000); // Dummy 생성 대기
 		}
-
-		g_DummyManager.CreateDummy(0, 1, 16 * 16, ESCHEDULE_TEST_TYPE::SCHEDULE_MAIN_WORLD_MOVE_AOI);
-		g_DummyManager.CreateDummy(1, 1, 16 * 16, ESCHEDULE_TEST_TYPE::SCHEDULE_MAIN_WORLD_MOVE_AOI);
 	}
+
+	g_DummyManager.CreateDummy(0, 1, 16 * 16, ESCHEDULE_TEST_TYPE::SCHEDULE_MAIN_WORLD_MOVE_AOI);
+	g_DummyManager.CreateDummy(1, 1, 16 * 16, ESCHEDULE_TEST_TYPE::SCHEDULE_MAIN_WORLD_MOVE_AOI);
 	
 	//g_DummyManager.CreateDummy(0, 1, 16 * 16, ESCHEDULE_TEST_TYPE::SCHEDULE_MONITOR_AOI_TILE);
 	//g_DummyManager.CreateDummy(0, 1, 50, ESCHEDULE_TEST_TYPE::SCHEDULE_LOOPBACK);
